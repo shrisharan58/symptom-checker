@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Symptom Checker Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 24px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-info span {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .logout-btn {
+            padding: 8px 20px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: #c82333;
+        }
+
+        .header-btn {
+            padding: 8px 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            margin-right: 8px;
+            transition: all 0.3s;
+        }
+
+        .header-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .severity-rating {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f0f4ff;
+            border-radius: 8px;
+        }
+
+        .severity-rating h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .severity-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .severity-btn {
+            padding: 8px 16px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .severity-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .severity-btn.selected {
+            background: #667eea;
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            overflow: auto;
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 80%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            color: #667eea;
+            margin: 0;
+        }
+
+        .close-modal {
+            font-size: 28px;
+            font-weight: bold;
+            color: #aaa;
+            cursor: pointer;
+        }
+
+        .close-modal:hover {
+            color: #000;
+        }
+
+        .history-item {
+            padding: 15px;
+            margin: 10px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .history-date {
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .medication-item {
+            padding: 15px;
+            margin: 10px 0;
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+        }
+
+        .medication-item h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .add-medication-btn {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .voice-btn {
+            padding: 10px 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .voice-btn:hover {
+            background: #5568d3;
+            transform: scale(1.1);
+        }
+
+        .voice-btn.recording {
+            background: #dc3545;
+            animation: pulse 1.5s infinite;
+        }
+
+        .voice-btn.active {
+            background: #28a745;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .form-group {
+            margin: 15px 0;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .appointment-item {
+            padding: 15px;
+            margin: 10px 0;
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .appointment-item.scheduled {
+            border-left-color: #28a745;
+        }
+
+        .appointment-item.cancelled {
+            border-left-color: #dc3545;
+        }
+
+        .wearable-item {
+            padding: 15px;
+            margin: 10px 0;
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .metric-item {
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .chat-container {
+            flex: 1;
+            max-width: 1200px;
+            width: 100%;
+            margin: 20px auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            height: calc(100vh - 120px);
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+            align-items: flex-start;
+        }
+
+        .message.bot .message-wrapper {
+            display: flex;
+            align-items: flex-start;
+            max-width: 70%;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .doctor-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin-right: 12px;
+            object-fit: cover;
+            border: 3px solid #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+            flex-shrink: 0;
+        }
+
+        .message.bot {
+            align-items: flex-start;
+        }
+
+        .medicine-list {
+            margin-top: 10px;
+            padding: 12px;
+            background: #f0f8ff;
+            border-left: 4px solid #667eea;
+            border-radius: 5px;
+        }
+
+        .medicine-list h5 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .medicine-list ul {
+            margin: 0;
+            padding-left: 20px;
+            color: #555;
+        }
+
+        .medicine-list li {
+            margin: 5px 0;
+            font-size: 13px;
+        }
+
+        .prescription-box {
+            margin-top: 15px;
+            padding: 15px;
+            background: #fff9e6;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+        }
+
+        .prescription-box h5 {
+            color: #f57c00;
+            margin-bottom: 8px;
+        }
+
+        .message.bot .message-content strong {
+            color: #667eea;
+        }
+
+        .disease-info {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            border-radius: 8px;
+        }
+
+        .disease-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+
+        .disease-item h4 {
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .confidence {
+            display: inline-block;
+            padding: 3px 8px;
+            background: #667eea;
+            color: white;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .send-btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .welcome-message {
+            text-align: center;
+            color: #666;
+            padding: 40px 20px;
+        }
+
+        .welcome-message h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .welcome-message p {
+            margin: 10px 0;
+            line-height: 1.6;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 15px 20px;
+            background: white;
+            border-radius: 18px;
+            border-bottom-left-radius: 4px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .typing-indicator.active {
+            display: inline-block;
+        }
+        
+        #typingIndicator .message-wrapper {
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .typing-dots {
+            display: inline-flex;
+            gap: 5px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .symptom-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .symptom-tag {
+            padding: 5px 12px;
+            background: #e3f2fd;
+            color: #1976d2;
+            border-radius: 15px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🩺 Symptom Checker Chatbot</h1>
+        <div class="user-info">
+            <select id="languageSelector" class="header-btn" onchange="changeLanguage()" style="padding: 8px 12px; margin-right: 8px;">
+                <option value="en">🌐 English</option>
+                <option value="es">🌐 Español</option>
+                <option value="fr">🌐 Français</option>
+                <option value="hi">🌐 हिंदी</option>
+                <option value="zh">🌐 中文</option>
+            </select>
+            <button class="header-btn" onclick="showHistory()" title="Chat History">📜 History</button>
+            <button class="header-btn" onclick="showSymptomHistory()" title="Symptom History">📊 Symptoms</button>
+            <button class="header-btn" onclick="showMedications()" title="Medications">💊 Medications</button>
+            <button class="header-btn" onclick="showWearableData()" title="Wearable Devices">⌚ Wearable</button>
+            <button class="header-btn" onclick="showAppointments()" title="Appointments">📅 Appointments</button>
+            <button class="header-btn" onclick="exportPDF()" title="Export PDF">📄 Export</button>
+            <span>Welcome, {{ username }}!</span>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="chat-container">
+        <div class="chat-messages" id="chatMessages">
+            <div class="welcome-message">
+                <h2>Welcome to Symptom Checker Chatbot!</h2>
+                <p>I'm here to help you assess potential medical conditions based on your symptoms.</p>
+                <p>I'll ask you a few questions to better understand your situation, then analyze your symptoms using ML models and fuzzy logic.</p>
+                <p><strong>⚠️ Remember:</strong> This is for informational purposes only. Always consult a healthcare professional for proper diagnosis and treatment.</p>
+                <p><em>Type your message below to start...</em></p>
+            </div>
+        </div>
+
+        <div class="chat-input-container">
+            <div id="severityRating" class="severity-rating" style="display: none;">
+                <h4>Rate Symptom Severity (1-10)</h4>
+                <div class="severity-buttons" id="severityButtons"></div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button id="voiceInputBtn" class="voice-btn" onclick="startVoiceInput()" title="Voice Input">
+                    🎤
+                </button>
+                <input type="text" 
+                       class="chat-input" 
+                       id="chatInput" 
+                       placeholder="Describe your symptoms here... (e.g., I have fever and cough)"
+                       onkeypress="handleKeyPress(event)">
+                <button id="voiceOutputBtn" class="voice-btn" onclick="toggleVoiceOutput()" title="Voice Output">
+                    🔊
+                </button>
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📜 Chat History</h2>
+                <span class="close-modal" onclick="closeModal('historyModal')">&times;</span>
+            </div>
+            <div id="historyContent"></div>
+        </div>
+    </div>
+
+    <!-- Symptom History Modal -->
+    <div id="symptomHistoryModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📊 Symptom History</h2>
+                <span class="close-modal" onclick="closeModal('symptomHistoryModal')">&times;</span>
+            </div>
+            <div id="symptomHistoryContent"></div>
+        </div>
+    </div>
+
+    <!-- Medications Modal -->
+    <div id="medicationsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>💊 Medication Management</h2>
+                <span class="close-modal" onclick="closeModal('medicationsModal')">&times;</span>
+            </div>
+            <div id="medicationsContent">
+                <div id="medicationsList"></div>
+                <button class="add-medication-btn" onclick="showAddMedicationForm()">+ Add Medication</button>
+                <div id="addMedicationForm" style="display: none; margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+                    <h3>Add New Medication</h3>
+                    <input type="text" id="medName" placeholder="Medication Name" style="width: 100%; padding: 10px; margin: 5px 0; border-radius: 5px; border: 1px solid #ddd;">
+                    <input type="text" id="medDosage" placeholder="Dosage (e.g., 500mg)" style="width: 100%; padding: 10px; margin: 5px 0; border-radius: 5px; border: 1px solid #ddd;">
+                    <input type="text" id="medFrequency" placeholder="Frequency (e.g., Twice daily)" style="width: 100%; padding: 10px; margin: 5px 0; border-radius: 5px; border: 1px solid #ddd;">
+                    <input type="time" id="medReminder" style="width: 100%; padding: 10px; margin: 5px 0; border-radius: 5px; border: 1px solid #ddd;">
+                    <button class="add-medication-btn" onclick="addMedication()" style="margin-top: 10px;">Add Medication</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wearable Data Modal -->
+    <div id="wearableModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⌚ Wearable Device Data</h2>
+                <span class="close-modal" onclick="closeModal('wearableModal')">&times;</span>
+            </div>
+            <div id="wearableContent">
+                <div id="wearableList"></div>
+                <button class="add-medication-btn" onclick="showAddWearableForm()">+ Add Wearable Data</button>
+                <div id="addWearableForm" style="display: none; margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+                    <h3>Add Wearable Data</h3>
+                    <div class="form-group">
+                        <label>Device Type</label>
+                        <select id="wearableDeviceType">
+                            <option value="Manual Entry">Manual Entry</option>
+                            <option value="Fitbit">Fitbit</option>
+                            <option value="Apple Watch">Apple Watch</option>
+                            <option value="Garmin">Garmin</option>
+                            <option value="Samsung Health">Samsung Health</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Heart Rate (bpm)</label>
+                        <input type="number" id="wearableHeartRate" placeholder="e.g., 72">
+                    </div>
+                    <div class="form-group">
+                        <label>Steps</label>
+                        <input type="number" id="wearableSteps" placeholder="e.g., 10000">
+                    </div>
+                    <div class="form-group">
+                        <label>Calories (kcal)</label>
+                        <input type="number" id="wearableCalories" placeholder="e.g., 2000">
+                    </div>
+                    <div class="form-group">
+                        <label>Sleep Hours</label>
+                        <input type="number" step="0.1" id="wearableSleep" placeholder="e.g., 7.5">
+                    </div>
+                    <div class="form-group">
+                        <label>Blood Pressure</label>
+                        <input type="text" id="wearableBP" placeholder="e.g., 120/80">
+                    </div>
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="date" id="wearableDate" value="">
+                    </div>
+                    <button class="add-medication-btn" onclick="addWearableData()" style="margin-top: 10px;">Add Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Appointments Modal -->
+    <div id="appointmentsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📅 Appointment Booking</h2>
+                <span class="close-modal" onclick="closeModal('appointmentsModal')">&times;</span>
+            </div>
+            <div id="appointmentsContent">
+                <div id="appointmentsList"></div>
+                <button class="add-medication-btn" onclick="showAddAppointmentForm()">+ Book Appointment</button>
+                <div id="addAppointmentForm" style="display: none; margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+                    <h3>Book New Appointment</h3>
+                    <div class="form-group">
+                        <label>Doctor Name</label>
+                        <input type="text" id="apptDoctorName" placeholder="e.g., Dr. Smith" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Appointment Date</label>
+                        <input type="date" id="apptDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Appointment Time</label>
+                        <input type="time" id="apptTime" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Reason for Visit</label>
+                        <textarea id="apptReason" rows="3" placeholder="Describe the reason for your appointment" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Notes (Optional)</label>
+                        <textarea id="apptNotes" rows="2" placeholder="Any additional notes"></textarea>
+                    </div>
+                    <button class="add-medication-btn" onclick="bookAppointment()" style="margin-top: 10px;">Book Appointment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendBtn = document.getElementById('sendBtn');
+        
+        // Voice Input/Output variables
+        let recognition = null;
+        let voiceOutputEnabled = false;
+        let currentLanguage = 'en';
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function addMessage(content, isUser, diseases = null, symptoms = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+            
+            let messageHTML = '';
+            
+            if (isUser) {
+                messageHTML = `<div class="message-content">${content}</div>`;
+            } else {
+                // Add doctor avatar for bot messages
+                messageHTML = `<div class="message-wrapper">`;
+                messageHTML += `<img src="https://i.imgur.com/8K3Qx2v.png" alt="Dr. AI" class="doctor-avatar" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'50\' height=\'50\'%3E%3Ccircle cx=\'25\' cy=\'25\' r=\'25\' fill=\'%23667eea\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'white\' font-size=\'20\'%3E👨‍⚕️%3C/text%3E%3C/svg%3E'">`;
+                messageHTML += `<div class="message-content">`;
+                
+                // Format bot message with line breaks and markdown-like formatting
+                let formattedContent = content
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')  // Bold
+                    .replace(/\n/g, '<br>');  // Line breaks
+                messageHTML += formattedContent;
+                
+                if (symptoms && symptoms.length > 0) {
+                    messageHTML += `<div class="symptom-tags">`;
+                    symptoms.forEach(symptom => {
+                        messageHTML += `<span class="symptom-tag">${symptom}</span>`;
+                    });
+                    messageHTML += `</div>`;
+                }
+                
+                if (diseases && diseases.length > 0) {
+                    messageHTML += `<div class="disease-info">`;
+                    messageHTML += `<strong>Potential Conditions:</strong>`;
+                    diseases.forEach(disease => {
+                        messageHTML += `<div class="disease-item">`;
+                        messageHTML += `<h4>${disease.disease} <span class="confidence">${disease.confidence}%</span></h4>`;
+                        messageHTML += `<p><strong>Symptoms:</strong> ${disease.symptoms.join(', ')}</p>`;
+                        
+                        // Add medicines if available
+                        if (disease.medicines && disease.medicines.length > 0) {
+                            messageHTML += `<div class="medicine-list">`;
+                            messageHTML += `<h5>💊 Recommended Medicines:</h5>`;
+                            messageHTML += `<ul>`;
+                            disease.medicines.forEach(med => {
+                                messageHTML += `<li>${med}</li>`;
+                            });
+                            messageHTML += `</ul>`;
+                            messageHTML += `</div>`;
+                        }
+                        
+                        messageHTML += `</div>`;
+                    });
+                    messageHTML += `</div>`;
+                    
+                    // Add comprehensive prescription box
+                    if (diseases.length > 0 && diseases[0].prescription) {
+                        const prescription = diseases[0].prescription;
+                        messageHTML += `<div class="prescription-box">`;
+                        messageHTML += `<h5>📋 Comprehensive Medicine Prescription</h5>`;
+                        messageHTML += `<div style="margin-top: 10px;">`;
+                        messageHTML += `<p><strong>Diagnosis:</strong> ${diseases[0].disease}</p>`;
+                        messageHTML += `<p><strong>Prescribed Medications:</strong></p>`;
+                        messageHTML += `<ol style="margin: 5px 0; padding-left: 20px;">`;
+                        prescription.medicines.slice(0, 6).forEach(med => {
+                            messageHTML += `<li style="margin: 3px 0;">${med}</li>`;
+                        });
+                        messageHTML += `</ol>`;
+                        messageHTML += `<div style="margin-top: 12px; padding: 10px; background: #f5f5f5; border-radius: 5px; font-size: 12px;">`;
+                        messageHTML += `<p><strong>📝 Prescription Details:</strong></p>`;
+                        messageHTML += `<p><strong>Dosage:</strong> ${prescription.dosage_info || 'Consult healthcare provider'}</p>`;
+                        messageHTML += `<p><strong>Duration:</strong> ${prescription.duration || 'As per doctor\'s instructions'}</p>`;
+                        messageHTML += `<p><strong>Precautions:</strong> ${prescription.precautions || 'Inform doctor about allergies'}</p>`;
+                        if (prescription.side_effects) {
+                            messageHTML += `<p><strong>Side Effects:</strong> ${prescription.side_effects}</p>`;
+                        }
+                        if (prescription.contraindications) {
+                            messageHTML += `<p><strong>Contraindications:</strong> ${prescription.contraindications}</p>`;
+                        }
+                        messageHTML += `</div>`;
+                        messageHTML += `<p style="margin-top: 10px; font-size: 12px; color: #d32f2f; font-weight: bold;"><strong>⚠️ CRITICAL:</strong> This prescription is for informational purposes only. DO NOT self-medicate. Consult a licensed healthcare professional before taking any medications.</p>`;
+                        messageHTML += `</div>`;
+                        messageHTML += `</div>`;
+                    } else {
+                        messageHTML += `<div class="prescription-box">`;
+                        messageHTML += `<h5>📋 Medicine Prescription</h5>`;
+                        messageHTML += `<p style="font-size: 13px; color: #666; margin: 0;">Please consult with a healthcare professional before taking any medications. The recommendations above are general guidelines.</p>`;
+                        messageHTML += `</div>`;
+                    }
+                }
+                
+                messageHTML += `</div></div>`;
+            }
+            
+            messageDiv.innerHTML = messageHTML;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // Voice output for bot messages
+            if (!isUser && voiceOutputEnabled) {
+                let textToSpeak = content;
+                if (diseases && diseases.length > 0) {
+                    textToSpeak += '. Possible conditions: ' + diseases.map(d => d.disease).join(', ');
+                }
+                speakText(textToSpeak);
+            }
+        }
+
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message bot';
+            typingDiv.id = 'typingIndicator';
+            typingDiv.innerHTML = `
+                <div class="message-wrapper">
+                    <img src="https://i.imgur.com/8K3Qx2v.png" alt="Dr. AI" class="doctor-avatar" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'50\' height=\'50\'%3E%3Ccircle cx=\'25\' cy=\'25\' r=\'25\' fill=\'%23667eea\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'white\' font-size=\'20\'%3E👨‍⚕️%3C/text%3E%3C/svg%3E'">
+                    <div class="typing-indicator active">
+                        <div class="typing-dots">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+
+        // Conversation state
+        let conversationState = {};
+
+        async function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            // Handle restart
+            if (message.toLowerCase() === 'restart' || message.toLowerCase() === 'reset') {
+                conversationState = {};
+                addMessage('Conversation restarted. How can I help you today?', false);
+                chatInput.value = '';
+                hideSeverityRating();
+                return;
+            }
+
+            // Add user message
+            addMessage(message, true);
+            chatInput.value = '';
+            sendBtn.disabled = true;
+            hideSeverityRating();
+            showTypingIndicator();
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        message: message,
+                        state: conversationState,
+                        severity: currentSeverity
+                    })
+                });
+
+                const data = await response.json();
+
+                hideTypingIndicator();
+
+                if (data.success) {
+                    // Update conversation state
+                    if (data.state) {
+                        conversationState = data.state;
+                    }
+                    
+                    // Check if we need to ask for severity
+                    if (data.ask_severity) {
+                        showSeverityRating();
+                    }
+                    
+                    // Pass medicines and prescription to addMessage
+                    const diseasesWithMedicines = (data.diseases || []).map(d => ({
+                        ...d,
+                        medicines: d.medicines || [],
+                        prescription: d.prescription || null
+                    }));
+                    
+                    addMessage(data.message, false, diseasesWithMedicines, data.symptoms || []);
+                    currentSeverity = null;
+                } else {
+                    addMessage('Sorry, an error occurred. Please try again.', false);
+                }
+            } catch (error) {
+                hideTypingIndicator();
+                addMessage('Sorry, I encountered an error. Please check your connection and try again.', false);
+            } finally {
+                sendBtn.disabled = false;
+                chatInput.focus();
+            }
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                window.location.href = '/logout';
+            }
+        }
+
+        // Severity rating
+        let currentSeverity = null;
+        let askSeverity = false;
+
+        function showSeverityRating() {
+            const severityDiv = document.getElementById('severityRating');
+            const buttonsDiv = document.getElementById('severityButtons');
+            severityDiv.style.display = 'block';
+            buttonsDiv.innerHTML = '';
+            
+            for (let i = 1; i <= 10; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'severity-btn';
+                btn.textContent = i;
+                btn.onclick = () => selectSeverity(i);
+                buttonsDiv.appendChild(btn);
+            }
+        }
+
+        function selectSeverity(severity) {
+            currentSeverity = severity;
+            document.querySelectorAll('.severity-btn').forEach(btn => {
+                btn.classList.remove('selected');
+                if (btn.textContent == severity) {
+                    btn.classList.add('selected');
+                }
+            });
+            
+            // Auto-send with severity
+            setTimeout(() => {
+                sendMessageWithSeverity(severity);
+            }, 300);
+        }
+
+        function hideSeverityRating() {
+            document.getElementById('severityRating').style.display = 'none';
+            currentSeverity = null;
+        }
+
+        async function sendMessageWithSeverity(severity) {
+            const message = chatInput.value.trim() || 'Severity rating';
+            chatInput.value = '';
+            
+            addMessage(`Severity: ${severity}/10`, true);
+            hideSeverityRating();
+            
+            sendBtn.disabled = true;
+            showTypingIndicator();
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        message: message,
+                        state: conversationState,
+                        severity: severity
+                    })
+                });
+
+                const data = await response.json();
+                hideTypingIndicator();
+
+                if (data.success) {
+                    if (data.state) {
+                        conversationState = data.state;
+                    }
+                    
+                    const diseasesWithMedicines = (data.diseases || []).map(d => ({
+                        ...d,
+                        medicines: d.medicines || [],
+                        prescription: d.prescription || null
+                    }));
+                    
+                    addMessage(data.message, false, diseasesWithMedicines, data.symptoms || []);
+                }
+            } catch (error) {
+                hideTypingIndicator();
+                addMessage('Sorry, I encountered an error. Please try again.', false);
+            } finally {
+                sendBtn.disabled = false;
+                chatInput.focus();
+            }
+        }
+
+        // History functions
+        async function showHistory() {
+            try {
+                const response = await fetch('/api/chat-history');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const content = document.getElementById('historyContent');
+                    if (data.history.length === 0) {
+                        content.innerHTML = '<p>No chat history available.</p>';
+                    } else {
+                        content.innerHTML = data.history.map(item => {
+                            const date = new Date(item[6]).toLocaleString();
+                            return `
+                                <div class="history-item">
+                                    <div class="history-date">${date}</div>
+                                    <p><strong>You:</strong> ${item[2]}</p>
+                                    <p><strong>Bot:</strong> ${item[3].substring(0, 200)}...</p>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                    document.getElementById('historyModal').style.display = 'block';
+                }
+            } catch (error) {
+                alert('Error loading chat history');
+            }
+        }
+
+        async function showSymptomHistory() {
+            try {
+                const response = await fetch('/api/symptom-history');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const content = document.getElementById('symptomHistoryContent');
+                    if (data.history.length === 0) {
+                        content.innerHTML = '<p>No symptom history available.</p>';
+                    } else {
+                        content.innerHTML = data.history.map(item => {
+                            const date = new Date(item[4]).toLocaleString();
+                            const symptoms = JSON.parse(item[2]);
+                            return `
+                                <div class="history-item">
+                                    <div class="history-date">${date}</div>
+                                    <p><strong>Symptoms:</strong> ${symptoms.join(', ')}</p>
+                                    <p><strong>Severity:</strong> ${item[3]}/10</p>
+                                    <p><strong>Predicted Disease:</strong> ${item[5] || 'N/A'}</p>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                    document.getElementById('symptomHistoryModal').style.display = 'block';
+                }
+            } catch (error) {
+                alert('Error loading symptom history');
+            }
+        }
+
+        async function showMedications() {
+            try {
+                const response = await fetch('/api/medications');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const content = document.getElementById('medicationsList');
+                    if (data.medications.length === 0) {
+                        content.innerHTML = '<p>No medications added yet.</p>';
+                    } else {
+                        content.innerHTML = data.medications.map(med => {
+                            return `
+                                <div class="medication-item">
+                                    <h4>${med[2]}</h4>
+                                    <p><strong>Dosage:</strong> ${med[3]}</p>
+                                    <p><strong>Frequency:</strong> ${med[4]}</p>
+                                    <p><strong>Reminder:</strong> ${med[7] || 'Not set'}</p>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                    document.getElementById('medicationsModal').style.display = 'block';
+                }
+            } catch (error) {
+                alert('Error loading medications');
+            }
+        }
+
+        function showAddMedicationForm() {
+            document.getElementById('addMedicationForm').style.display = 'block';
+        }
+
+        async function addMedication() {
+            const name = document.getElementById('medName').value;
+            const dosage = document.getElementById('medDosage').value;
+            const frequency = document.getElementById('medFrequency').value;
+            const reminder = document.getElementById('medReminder').value;
+
+            if (!name || !dosage) {
+                alert('Please fill in medication name and dosage');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/medications', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        medication_name: name,
+                        dosage: dosage,
+                        frequency: frequency,
+                        reminder_time: reminder
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    alert('Medication added successfully!');
+                    document.getElementById('addMedicationForm').style.display = 'none';
+                    document.getElementById('medName').value = '';
+                    document.getElementById('medDosage').value = '';
+                    document.getElementById('medFrequency').value = '';
+                    document.getElementById('medReminder').value = '';
+                    showMedications();
+                }
+            } catch (error) {
+                alert('Error adding medication');
+            }
+        }
+
+        async function exportPDF() {
+            try {
+                const response = await fetch('/api/export-pdf');
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `prescription_${new Date().getTime()}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                } else {
+                    alert('No prescription data available to export');
+                }
+            } catch (error) {
+                alert('Error exporting PDF');
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modals = ['historyModal', 'symptomHistoryModal', 'medicationsModal', 'wearableModal', 'appointmentsModal'];
+            modals.forEach(modalId => {
+                const modal = document.getElementById(modalId);
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            });
+        }
+
+        // Initialize Speech Recognition
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                chatInput.value = transcript;
+                document.getElementById('voiceInputBtn').classList.remove('recording');
+            };
+
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error:', event.error);
+                document.getElementById('voiceInputBtn').classList.remove('recording');
+                alert('Voice recognition error. Please try again.');
+            };
+
+            recognition.onend = function() {
+                document.getElementById('voiceInputBtn').classList.remove('recording');
+            };
+        }
+
+        function startVoiceInput() {
+            if (!recognition) {
+                alert('Speech recognition is not supported in your browser.');
+                return;
+            }
+
+            const btn = document.getElementById('voiceInputBtn');
+            if (btn.classList.contains('recording')) {
+                recognition.stop();
+                btn.classList.remove('recording');
+            } else {
+                recognition.start();
+                btn.classList.add('recording');
+            }
+        }
+
+        function toggleVoiceOutput() {
+            voiceOutputEnabled = !voiceOutputEnabled;
+            const btn = document.getElementById('voiceOutputBtn');
+            if (voiceOutputEnabled) {
+                btn.classList.add('active');
+                btn.title = 'Voice Output: ON';
+            } else {
+                btn.classList.remove('active');
+                btn.title = 'Voice Output: OFF';
+            }
+        }
+
+        function speakText(text) {
+            if (voiceOutputEnabled && 'speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = currentLanguage === 'en' ? 'en-US' : 
+                                 currentLanguage === 'es' ? 'es-ES' : 
+                                 currentLanguage === 'fr' ? 'fr-FR' : 
+                                 currentLanguage === 'hi' ? 'hi-IN' : 
+                                 currentLanguage === 'zh' ? 'zh-CN' : 'en-US';
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Language Switching
+        async function changeLanguage() {
+            const selector = document.getElementById('languageSelector');
+            const language = selector.value;
+            currentLanguage = language;
+
+            try {
+                const response = await fetch('/api/set-language', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ language: language })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    alert(`Language changed to ${selector.options[selector.selectedIndex].text}`);
+                    location.reload();
+                }
+            } catch (error) {
+                console.error('Error changing language:', error);
+            }
+        }
+
+        // Wearable Data Functions
+        async function showWearableData() {
+            document.getElementById('wearableModal').style.display = 'block';
+            await loadWearableData();
+        }
+
+        async function loadWearableData() {
+            try {
+                const response = await fetch('/api/wearable-data');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const list = document.getElementById('wearableList');
+                    if (data.data.length === 0) {
+                        list.innerHTML = '<p>No wearable data recorded yet.</p>';
+                    } else {
+                        list.innerHTML = data.data.map(item => `
+                            <div class="wearable-item">
+                                <h4>${item.device_type} - ${new Date(item.recorded_date).toLocaleDateString()}</h4>
+                                <div class="metric-grid">
+                                    ${item.heart_rate ? `<div class="metric-item"><div class="metric-value">${item.heart_rate}</div><div class="metric-label">Heart Rate (bpm)</div></div>` : ''}
+                                    ${item.steps ? `<div class="metric-item"><div class="metric-value">${item.steps}</div><div class="metric-label">Steps</div></div>` : ''}
+                                    ${item.calories ? `<div class="metric-item"><div class="metric-value">${item.calories}</div><div class="metric-label">Calories (kcal)</div></div>` : ''}
+                                    ${item.sleep_hours ? `<div class="metric-item"><div class="metric-value">${item.sleep_hours}</div><div class="metric-label">Sleep (hours)</div></div>` : ''}
+                                    ${item.blood_pressure ? `<div class="metric-item"><div class="metric-value">${item.blood_pressure}</div><div class="metric-label">Blood Pressure</div></div>` : ''}
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading wearable data:', error);
+            }
+        }
+
+        function showAddWearableForm() {
+            const form = document.getElementById('addWearableForm');
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+            if (form.style.display === 'block') {
+                document.getElementById('wearableDate').value = new Date().toISOString().split('T')[0];
+            }
+        }
+
+        async function addWearableData() {
+            const deviceType = document.getElementById('wearableDeviceType').value;
+            const heartRate = document.getElementById('wearableHeartRate').value;
+            const steps = document.getElementById('wearableSteps').value;
+            const calories = document.getElementById('wearableCalories').value;
+            const sleep = document.getElementById('wearableSleep').value;
+            const bp = document.getElementById('wearableBP').value;
+            const date = document.getElementById('wearableDate').value;
+
+            try {
+                const response = await fetch('/api/wearable-data', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        device_type: deviceType,
+                        heart_rate: heartRate ? parseInt(heartRate) : null,
+                        steps: steps ? parseInt(steps) : null,
+                        calories: calories ? parseInt(calories) : null,
+                        sleep_hours: sleep ? parseFloat(sleep) : null,
+                        blood_pressure: bp || null,
+                        recorded_date: date ? new Date(date).toISOString() : new Date().toISOString()
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    alert('Wearable data added successfully!');
+                    document.getElementById('addWearableForm').style.display = 'none';
+                    // Reset form
+                    document.getElementById('wearableHeartRate').value = '';
+                    document.getElementById('wearableSteps').value = '';
+                    document.getElementById('wearableCalories').value = '';
+                    document.getElementById('wearableSleep').value = '';
+                    document.getElementById('wearableBP').value = '';
+                    await loadWearableData();
+                }
+            } catch (error) {
+                console.error('Error adding wearable data:', error);
+                alert('Error adding wearable data');
+            }
+        }
+
+        // Appointment Functions
+        async function showAppointments() {
+            document.getElementById('appointmentsModal').style.display = 'block';
+            await loadAppointments();
+        }
+
+        async function loadAppointments() {
+            try {
+                const response = await fetch('/api/appointments');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const list = document.getElementById('appointmentsList');
+                    if (data.appointments.length === 0) {
+                        list.innerHTML = '<p>No appointments scheduled.</p>';
+                    } else {
+                        list.innerHTML = data.appointments.map(apt => `
+                            <div class="appointment-item ${apt.status}">
+                                <h4>${apt.doctor_name}</h4>
+                                <p><strong>Date:</strong> ${new Date(apt.appointment_date).toLocaleDateString()}</p>
+                                <p><strong>Time:</strong> ${apt.appointment_time}</p>
+                                <p><strong>Reason:</strong> ${apt.reason}</p>
+                                ${apt.notes ? `<p><strong>Notes:</strong> ${apt.notes}</p>` : ''}
+                                <p><strong>Status:</strong> <span style="text-transform: capitalize;">${apt.status}</span></p>
+                                ${apt.status === 'scheduled' ? `<button class="header-btn" onclick="cancelAppointment(${apt.id})" style="margin-top: 10px;">Cancel</button>` : ''}
+                            </div>
+                        `).join('');
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading appointments:', error);
+            }
+        }
+
+        function showAddAppointmentForm() {
+            const form = document.getElementById('addAppointmentForm');
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+            if (form.style.display === 'block') {
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('apptDate').value = today;
+                document.getElementById('apptDate').min = today;
+            }
+        }
+
+        async function bookAppointment() {
+            const doctorName = document.getElementById('apptDoctorName').value;
+            const date = document.getElementById('apptDate').value;
+            const time = document.getElementById('apptTime').value;
+            const reason = document.getElementById('apptReason').value;
+            const notes = document.getElementById('apptNotes').value;
+
+            if (!doctorName || !date || !time || !reason) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/appointments', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        doctor_name: doctorName,
+                        appointment_date: date,
+                        appointment_time: time,
+                        reason: reason,
+                        notes: notes || ''
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    alert('Appointment booked successfully!');
+                    document.getElementById('addAppointmentForm').style.display = 'none';
+                    // Reset form
+                    document.getElementById('apptDoctorName').value = '';
+                    document.getElementById('apptDate').value = '';
+                    document.getElementById('apptTime').value = '';
+                    document.getElementById('apptReason').value = '';
+                    document.getElementById('apptNotes').value = '';
+                    await loadAppointments();
+                }
+            } catch (error) {
+                console.error('Error booking appointment:', error);
+                alert('Error booking appointment');
+            }
+        }
+
+        async function cancelAppointment(id) {
+            if (!confirm('Are you sure you want to cancel this appointment?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/appointments?id=${id}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    alert('Appointment cancelled');
+                    await loadAppointments();
+                }
+            } catch (error) {
+                console.error('Error cancelling appointment:', error);
+                alert('Error cancelling appointment');
+            }
+        }
+
+        // Focus input on load
+        chatInput.focus();
+    </script>
+</body>
+</html>
+
